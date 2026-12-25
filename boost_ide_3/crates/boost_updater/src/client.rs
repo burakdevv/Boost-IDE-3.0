@@ -343,11 +343,33 @@ impl SupabaseUpdaterClient {
     }
 
     /// Kullanıcının `public.boost_profiles` tablosundaki sunucu kaydını günceller veya oluşturur.
+    /// `overwrite_display_name == false` olduğunda mevcut özel görünen ad korunur.
     /// Not: `role` alanı sunucudan geri okunur; istemci kendi rolünü yükseltemez.
     pub fn register_or_update_profile(
         &self,
         session: &AuthSession,
         display_name: &str,
+    ) -> Result<UserProfile, String> {
+        self.sync_profile(session, display_name, true)
+    }
+
+    /// Giriş sırasında profili oluşturur veya yalnızca eksik görünen adı tamamlar (özel adı ezmez).
+    pub fn sync_profile_on_login(&self, session: &AuthSession) -> Result<UserProfile, String> {
+        let email = session
+            .email
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let fallback = email.split('@').next().unwrap_or("boost_dev").to_string();
+        self.sync_profile(session, &fallback, false)
+    }
+
+    fn sync_profile(
+        &self,
+        session: &AuthSession,
+        display_name: &str,
+        overwrite_display_name: bool,
     ) -> Result<UserProfile, String> {
         let email = session
             .email
@@ -358,6 +380,33 @@ impl SupabaseUpdaterClient {
         if email.is_empty() {
             return Err("Profil kaydı için oturum e-posta adresi eksik.".to_string());
         }
+        let bearer = format!("Bearer {}", session.access_token);
+
+        // Girişte mevcut özel display_name değerini korumak için önce mevcut satırı oku.
+        if !overwrite_display_name {
+            let fetch_url = format!(
+                "{}/rest/v1/boost_profiles?id=eq.{}&limit=1",
+                self.config.normalized_url(),
+                encode_url_component(&session.user_id)
+            );
+            if let Ok(resp) = self
+                .agent
+                .get(&fetch_url)
+                .set("apikey", &self.config.publishable_key)
+                .set("Authorization", &bearer)
+                .set("Accept", "application/json")
+                .call()
+            {
+                if let Ok(existing) = resp.into_json::<Vec<UserProfile>>() {
+                    if let Some(profile) = existing.into_iter().next() {
+                        if !profile.display_name.trim().is_empty() {
+                            return Ok(profile);
+                        }
+                    }
+                }
+            }
+        }
+
         let clean_display = if display_name.trim().is_empty() {
             email.split('@').next().unwrap_or("boost_dev").to_string()
         } else {
@@ -368,7 +417,6 @@ impl SupabaseUpdaterClient {
             "{}/rest/v1/boost_profiles?on_conflict=id",
             self.config.normalized_url()
         );
-        let bearer = format!("Bearer {}", session.access_token);
         let payload = serde_json::json!({
             "id": session.user_id,
             "email": email,
@@ -576,7 +624,8 @@ impl SupabaseUpdaterClient {
                 })?;
         }
 
-        // 3. Aşama: Sürüm üst bilgisini RLS `owner_id` alanıyla birlikte ekle.
+        // 3. Aşama: Sürüm üst bilgisini önce PASİF (`is_active: false`) ekle; tüm dosya satırları
+        // başarıyla yazılmadan istemcilere boş/yarım sürüm görünmesini engelle.
         let releases_url = format!("{}/rest/v1/boost_ide_releases", self.config.normalized_url());
         let release_payload = InsertReleasePayload {
             version,
@@ -584,7 +633,7 @@ impl SupabaseUpdaterClient {
             title,
             release_notes: notes,
             min_updater_version: self.config.current_version.trim(),
-            is_active: true,
+            is_active: false,
             is_mandatory,
             owner_id: session.user_id.trim(),
         };
@@ -605,7 +654,7 @@ impl SupabaseUpdaterClient {
         let inserted_releases: Vec<ReleaseInfo> = release_response
             .into_json()
             .map_err(|err| format!("Eklenen sürüm yanıtı ayrıştırılamadı: {}", err))?;
-        let created_release = inserted_releases
+        let mut created_release = inserted_releases
             .into_iter()
             .next()
             .ok_or_else(|| "Sunucu sürüm kaydı oluşturdu ancak satır verisi döndürmedi.".to_string())?;
@@ -636,6 +685,22 @@ impl SupabaseUpdaterClient {
                     .map_err(|e| format!("Dosya satırı JSON gövdesi üretilemedi: {}", e))?,
             )
             .map_err(|err| format_ureq_error("Sürüm dosya kayıtları eklenemedi", err))?;
+
+        // 5. Aşama: Dosyalar eksiksiz eklendiğine göre sürümü aktifleştir.
+        let activate_url = format!(
+            "{}/rest/v1/boost_ide_releases?id=eq.{}",
+            self.config.normalized_url(),
+            encode_url_component(&created_release.id)
+        );
+        self.agent
+            .patch(&activate_url)
+            .set("apikey", &self.config.publishable_key)
+            .set("Authorization", &bearer)
+            .set("Content-Type", "application/json")
+            .set("Prefer", "return=minimal")
+            .send_json(serde_json::json!({ "is_active": true }))
+            .map_err(|err| format_ureq_error("Sürüm aktifleştirilemedi", err))?;
+        created_release.is_active = true;
 
         Ok(created_release)
     }

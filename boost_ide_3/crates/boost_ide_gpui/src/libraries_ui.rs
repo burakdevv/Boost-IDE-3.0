@@ -11,11 +11,49 @@
 //! - 1 adet `rules.txt` dosyası
 //! - Boost kaynak kodu URL'si VEYA C++ kaynak kodu URL'si (en az biri zorunlu)
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use gpui::{ClipboardItem, Context, FontWeight, IntoElement, div, prelude::*, px};
 
-use boost_updater::{CommunityLibrary, LibrarySubmissionInput};
+use boost_updater::{CommunityLibrary, LibrarySubmissionInput, is_valid_http_url};
+
+/// Windows Gezgini "Yol olarak kopyala" (`"C:\yol\dosya.dll"`) tırnaklarını temizler.
+fn strip_path_quotes(raw: &str) -> &str {
+    let t = raw.trim();
+    if t.len() >= 2 && t.starts_with('"') && t.ends_with('"') {
+        t[1..t.len() - 1].trim()
+    } else {
+        t
+    }
+}
+
+fn is_existing_file_with_ext(raw: &str, ext_lower: &str) -> bool {
+    let clean = strip_path_quotes(raw);
+    if clean.is_empty() {
+        return false;
+    }
+    let path = Path::new(clean);
+    path.is_file()
+        && path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case(ext_lower))
+            .unwrap_or(false)
+}
+
+fn is_existing_file_named(raw: &str, expected_name: &str) -> bool {
+    let clean = strip_path_quotes(raw);
+    if clean.is_empty() {
+        return false;
+    }
+    let path = Path::new(clean);
+    path.is_file()
+        && path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.eq_ignore_ascii_case(expected_name))
+            .unwrap_or(false)
+}
 
 use crate::app::{ActiveField, BoostIdeApp};
 use crate::theme::{DARK, hex, hex_alpha, radius, spacing};
@@ -85,6 +123,7 @@ impl Default for LibrariesModalState {
 impl BoostIdeApp {
     /// Kütüphaneler modalını açar ve sunucudaki güncel listeyi çeker.
     pub(crate) fn open_libraries_modal(&mut self, initial_tab: LibraryTab) {
+        self.close_other_modals();
         self.libraries_modal.visible = true;
         self.libraries_modal.tab = initial_tab;
         self.libraries_modal.preview = None;
@@ -126,9 +165,9 @@ impl BoostIdeApp {
             version: self.libraries_modal.form_version.clone(),
             summary: self.libraries_modal.form_summary.clone(),
             author_name: self.libraries_modal.form_author.clone(),
-            dll_path: PathBuf::from(self.libraries_modal.form_dll_path.trim()),
-            readme_path: PathBuf::from(self.libraries_modal.form_readme_path.trim()),
-            rules_path: PathBuf::from(self.libraries_modal.form_rules_path.trim()),
+            dll_path: PathBuf::from(strip_path_quotes(&self.libraries_modal.form_dll_path)),
+            readme_path: PathBuf::from(strip_path_quotes(&self.libraries_modal.form_readme_path)),
+            rules_path: PathBuf::from(strip_path_quotes(&self.libraries_modal.form_rules_path)),
             boost_source_url: self.libraries_modal.form_boost_url.clone(),
             cpp_source_url: self.libraries_modal.form_cpp_url.clone(),
         };
@@ -156,27 +195,11 @@ impl BoostIdeApp {
     pub(crate) fn render_libraries_modal(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let alpha = self.transitions.modal_alpha.value().clamp(0.15, 1.0);
         let tab = self.libraries_modal.tab;
-        let has_dll = self.libraries_modal.form_dll_path.trim().to_ascii_lowercase().ends_with(".dll");
-        let has_readme = self
-            .libraries_modal
-            .form_readme_path
-            .trim()
-            .to_ascii_lowercase()
-            .ends_with("readme.md");
-        let has_rules = self
-            .libraries_modal
-            .form_rules_path
-            .trim()
-            .to_ascii_lowercase()
-            .ends_with("rules.txt");
-        let has_source = {
-            let b = self.libraries_modal.form_boost_url.trim();
-            let c = self.libraries_modal.form_cpp_url.trim();
-            b.starts_with("http://")
-                || b.starts_with("https://")
-                || c.starts_with("http://")
-                || c.starts_with("https://")
-        };
+        let has_dll = is_existing_file_with_ext(&self.libraries_modal.form_dll_path, "dll");
+        let has_readme = is_existing_file_named(&self.libraries_modal.form_readme_path, "README.md");
+        let has_rules = is_existing_file_named(&self.libraries_modal.form_rules_path, "rules.txt");
+        let has_source = is_valid_http_url(&self.libraries_modal.form_boost_url)
+            || is_valid_http_url(&self.libraries_modal.form_cpp_url);
 
         let logged_in = self.publisher_modal.session.is_some();
 
@@ -826,5 +849,38 @@ impl BoostIdeApp {
                             .child(self.libraries_modal.status_message.clone()),
                     ),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn strip_path_quotes_and_file_checks_work() {
+        assert_eq!(strip_path_quotes(r#""C:\foo bar\lib.dll""#), r"C:\foo bar\lib.dll");
+        assert_eq!(strip_path_quotes(r"  C:\foo\lib.dll  "), r"C:\foo\lib.dll");
+
+        let dir = std::env::temp_dir().join(format!("boost_lib_ui_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let dll = dir.join("test.dll");
+        let readme = dir.join("README.md");
+        let wrong_readme = dir.join("my_readme.md");
+        let rules = dir.join("rules.txt");
+        fs::write(&dll, b"MZ").unwrap();
+        fs::write(&readme, "# Test readme icerigi").unwrap();
+        fs::write(&wrong_readme, "# Yanlis ad").unwrap();
+        fs::write(&rules, "Kural metni en az on karakter").unwrap();
+
+        assert!(is_existing_file_with_ext(&format!("\"{}\"", dll.display()), "dll"));
+        assert!(!is_existing_file_with_ext(&dir.join("missing.dll").display().to_string(), "dll"));
+        assert!(is_existing_file_named(&readme.display().to_string(), "README.md"));
+        assert!(!is_existing_file_named(&wrong_readme.display().to_string(), "README.md"));
+        assert!(is_existing_file_named(&rules.display().to_string(), "rules.txt"));
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

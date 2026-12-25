@@ -147,6 +147,7 @@ pub struct BoostIdeApp {
     new_file_name: String,
     quick_append_text: String,
     pub(crate) active_field: ActiveField,
+    form_select_all_field: Option<ActiveField>,
     build_in_flight: bool,
     last_status: String,
 }
@@ -267,6 +268,7 @@ impl BoostIdeApp {
             new_file_name: String::new(),
             quick_append_text: String::new(),
             active_field: ActiveField::Editor,
+            form_select_all_field: None,
             build_in_flight: false,
             last_status: "Hazır".to_string(),
         };
@@ -335,6 +337,7 @@ impl BoostIdeApp {
                     self.update_modal.status_label = summary.clone();
                     self.last_status = summary;
                     if has_update {
+                        self.close_other_modals();
                         self.update_modal.visible = true;
                         self.transitions.modal_alpha.set_target(1.0);
                     }
@@ -489,6 +492,26 @@ impl BoostIdeApp {
             .set_target(if self.show_terminal { 1.0 } else { 0.0 });
     }
 
+    pub(crate) fn close_other_modals(&mut self) {
+        self.update_modal.visible = false;
+        self.publisher_modal.visible = false;
+        self.libraries_modal.visible = false;
+        self.context_menu = None;
+        self.form_select_all_field = None;
+    }
+
+    fn is_modal_open(&self) -> bool {
+        self.update_modal.visible || self.publisher_modal.visible || self.libraries_modal.visible
+    }
+
+    fn focus_active_account_field(&mut self) {
+        self.active_field = match self.publisher_modal.tab {
+            AccountTab::Login => ActiveField::LoginEmail,
+            AccountTab::SignUp => ActiveField::SignUpDisplayName,
+            AccountTab::Publish => ActiveField::PublishVersion,
+        };
+    }
+
     fn open_context_menu(&mut self, kind: ContextMenuKind, position: Point<gpui::Pixels>) {
         self.context_menu = Some(ContextMenuState { kind, position });
         self.transitions.context_menu_alpha.set_target(1.0);
@@ -634,7 +657,7 @@ impl BoostIdeApp {
     }
 
     fn run_project_ctrl5(&mut self) {
-        // Değişiklik varsa önce kaydet, ardından EXE derle ve GUI çalıştır.
+        // Değişiklik varsa önce kaydet; ardından EXE derle ve yalnızca başarılıysa çalıştır (yarışsız).
         if let Some(tab) = self.tabs.get(self.active_tab) {
             if tab.buffer.is_dirty() {
                 self.save_active_tab();
@@ -642,8 +665,7 @@ impl BoostIdeApp {
         }
         self.transitions
             .show_toast("Ctrl+5: Derleme ve çalıştırma başlatıldı.", false);
-        self.run_build(BuildTarget::Exe, None);
-        self.run_build(BuildTarget::RunGui, None);
+        self.run_build(BuildTarget::BuildAndRun, None);
     }
 
     fn trigger_update_check(&mut self) {
@@ -693,25 +715,34 @@ impl BoostIdeApp {
             return;
         }
 
-        // Tam güncelleme paketi: BoostIDE-3.0.exe, Installer, güvenlik DLL'leri, cmp.exe ve config.
+        // Tam güncelleme paketi: önce çalışan .exe klasörünü tara, sonra dist ve release çıktılarına bak.
+        let mut search_dirs: Vec<PathBuf> = Vec::new();
+        if let Ok(exe_path) = std::env::current_exe() {
+            if let Some(parent) = exe_path.parent() {
+                search_dirs.push(parent.to_path_buf());
+            }
+        }
+        search_dirs.push(PathBuf::from(r"C:\Boost\dist\win-x64"));
+        search_dirs.push(PathBuf::from(r"C:\Boost\boost_ide_3\target\release"));
+
+        let target_names = [
+            "BoostIDE-3.0.exe",
+            "BoostInstaller-3.0.exe",
+            "boost_ide_gpui.exe",
+            "security32.dll",
+            "security64.dll",
+            "windows32-cw2-boost.dll",
+            "cmp.exe",
+        ];
         let mut files: Vec<PathBuf> = Vec::new();
-        for candidate in [
-            r"C:\Boost\dist\win-x64\BoostIDE-3.0.exe",
-            r"C:\Boost\dist\win-x64\BoostInstaller-3.0.exe",
-            r"C:\Boost\dist\win-x64\security32.dll",
-            r"C:\Boost\dist\win-x64\security64.dll",
-            r"C:\Boost\dist\win-x64\windows32-cw2-boost.dll",
-            r"C:\Boost\dist\win-x64\cmp.exe",
-            r"C:\Boost\boost_ide_3\target\release\boost_ide_gpui.exe",
-            r"C:\Boost\boost_ide_3\target\release\security32.dll",
-            r"C:\Boost\boost_ide_3\target\release\security64.dll",
-            r"C:\Boost\boost_ide_3\target\release\windows32-cw2-boost.dll",
-        ] {
-            let p = PathBuf::from(candidate);
-            if p.is_file() {
-                // Aynı dosya adını iki kez ekleme.
-                let name = p.file_name().unwrap_or_default().to_os_string();
-                if !files.iter().any(|existing| existing.file_name().unwrap_or_default() == name) {
+        for dir in &search_dirs {
+            for name in &target_names {
+                let p = dir.join(name);
+                if p.is_file()
+                    && !files
+                        .iter()
+                        .any(|existing| existing.file_name().unwrap_or_default() == *name)
+                {
                     files.push(p);
                 }
             }
@@ -763,21 +794,35 @@ impl BoostIdeApp {
 
     fn action_select_all(&mut self) {
         if self.active_field == ActiveField::Editor {
+            if self.is_modal_open() {
+                return;
+            }
             if let Some(tab) = self.tabs.get_mut(self.active_tab) {
                 tab.buffer.select_all();
                 self.last_status = "Tüm kod seçildi (Ctrl+A)".to_string();
                 self.transitions.show_toast("Tüm kod seçildi.", false);
             }
+        } else {
+            self.form_select_all_field = Some(self.active_field);
+            self.transitions.show_toast("Alan metni seçildi (Ctrl+A).", false);
         }
     }
 
     fn action_copy(&mut self, cx: &mut Context<Self>) {
+        // Güvenlik: parola alanının düz metnini asla işletim sistemi panosuna kopyalama.
+        if self.active_field == ActiveField::LoginPassword {
+            self.transitions.show_toast("Parola alanı kopyalanamaz.", true);
+            return;
+        }
         if let Some(buf) = self.active_field_mut() {
             if !buf.is_empty() {
                 let text = buf.clone();
                 cx.write_to_clipboard(ClipboardItem::new_string(text));
                 self.transitions.show_toast("Alan metni kopyalandı.", false);
             }
+            return;
+        }
+        if self.is_modal_open() {
             return;
         }
         if let Some(tab) = self.tabs.get(self.active_tab) {
@@ -789,14 +834,33 @@ impl BoostIdeApp {
     }
 
     fn action_cut(&mut self, cx: &mut Context<Self>) {
-        if self.active_field == ActiveField::Editor {
-            if let Some(tab) = self.tabs.get_mut(self.active_tab) {
-                if let Some(text) = tab.buffer.cut_selection() {
+        if self.active_field == ActiveField::LoginPassword {
+            self.transitions.show_toast("Parola alanı kesilemez.", true);
+            return;
+        }
+        if self.active_field != ActiveField::Editor {
+            let field = self.active_field;
+            if let Some(buf) = self.active_field_mut() {
+                if !buf.is_empty() {
+                    let text = std::mem::take(buf);
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
-                    self.rebuild_outline();
-                    self.last_status = "Kesildi (Ctrl+X)".to_string();
-                    self.transitions.show_toast("Kesildi (Ctrl+X)", false);
+                    if self.form_select_all_field == Some(field) {
+                        self.form_select_all_field = None;
+                    }
+                    self.transitions.show_toast("Alan metni kesildi (Ctrl+X).", false);
                 }
+            }
+            return;
+        }
+        if self.is_modal_open() {
+            return;
+        }
+        if let Some(tab) = self.tabs.get_mut(self.active_tab) {
+            if let Some(text) = tab.buffer.cut_selection() {
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                self.rebuild_outline();
+                self.last_status = "Kesildi (Ctrl+X)".to_string();
+                self.transitions.show_toast("Kesildi (Ctrl+X)", false);
             }
         }
     }
@@ -808,8 +872,19 @@ impl BoostIdeApp {
         if pasted.is_empty() {
             return;
         }
+        let field = self.active_field;
+        let replace_all = self.form_select_all_field == Some(field);
         if let Some(buf) = self.active_field_mut() {
-            buf.push_str(&pasted.replace(['\r', '\n'], " "));
+            let clean = pasted.replace(['\r', '\n'], " ");
+            if replace_all {
+                *buf = clean;
+                self.form_select_all_field = None;
+            } else {
+                buf.push_str(&clean);
+            }
+            return;
+        }
+        if self.is_modal_open() {
             return;
         }
         if let Some(tab) = self.tabs.get_mut(self.active_tab) {
@@ -821,7 +896,7 @@ impl BoostIdeApp {
     }
 
     fn action_undo(&mut self) {
-        if self.active_field == ActiveField::Editor {
+        if self.active_field == ActiveField::Editor && !self.is_modal_open() {
             if let Some(tab) = self.tabs.get_mut(self.active_tab) {
                 if tab.buffer.undo() {
                     self.rebuild_outline();
@@ -835,7 +910,7 @@ impl BoostIdeApp {
     }
 
     fn action_redo(&mut self) {
-        if self.active_field == ActiveField::Editor {
+        if self.active_field == ActiveField::Editor && !self.is_modal_open() {
             if let Some(tab) = self.tabs.get_mut(self.active_tab) {
                 if tab.buffer.redo() {
                     self.rebuild_outline();
@@ -851,9 +926,13 @@ impl BoostIdeApp {
         let ks = &event.keystroke;
         let key = ks.key.as_str();
         let shift = ks.modifiers.shift;
+        // Windows Türkçe Q klavyede AltGr tuşu control+alt bayraklarını birlikte ayarlar;
+        // `@`, `{`, `}`, `[`, `]`, `\`, `|` karakterlerinin engellenmemesi için ayrı algılanır.
+        let is_alt_gr = ks.modifiers.control && ks.modifiers.alt && ks.key_char.is_some();
+        let modal_open = self.is_modal_open();
 
-        // Global Ctrl kısayolları (Ctrl+A, C, X, V, Z, Y, B, 5, S, N, I, `, L).
-        if ks.modifiers.control {
+        // Global Ctrl kısayolları (AltGr hariç).
+        if ks.modifiers.control && !ks.modifiers.alt {
             match key {
                 "a" | "A" => {
                     self.action_select_all();
@@ -875,52 +954,52 @@ impl BoostIdeApp {
                     cx.notify();
                     return;
                 }
-                "z" | "Z" if !shift => {
+                "z" | "Z" if !shift && !modal_open => {
                     self.action_undo();
                     cx.notify();
                     return;
                 }
-                "z" | "Z" if shift => {
+                "z" | "Z" if shift && !modal_open => {
                     self.action_redo();
                     cx.notify();
                     return;
                 }
-                "y" | "Y" => {
+                "y" | "Y" if !modal_open => {
                     self.action_redo();
                     cx.notify();
                     return;
                 }
-                "5" => {
+                "5" if !modal_open => {
                     self.run_project_ctrl5();
                     cx.notify();
                     return;
                 }
-                "s" | "S" => {
+                "s" | "S" if !modal_open => {
                     self.save_active_tab();
                     cx.notify();
                     return;
                 }
-                "b" | "B" if !shift => {
+                "b" | "B" if !shift && !modal_open => {
                     self.toggle_sidebar();
                     cx.notify();
                     return;
                 }
-                "b" | "B" if shift => {
+                "b" | "B" if shift && !modal_open => {
                     self.run_build(BuildTarget::Exe, None);
                     cx.notify();
                     return;
                 }
-                "`" => {
+                "`" if !modal_open => {
                     self.toggle_terminal();
                     cx.notify();
                     return;
                 }
-                "i" | "I" => {
+                "i" | "I" if !modal_open => {
                     self.toggle_inspector();
                     cx.notify();
                     return;
                 }
-                "n" | "N" => {
+                "n" | "N" if !modal_open => {
                     self.show_new_file_bar = true;
                     self.active_field = ActiveField::NewFileName;
                     cx.notify();
@@ -935,39 +1014,58 @@ impl BoostIdeApp {
             }
         }
 
-        if key == "f5" || key == "F5" {
+        if (key == "f5" || key == "F5") && !modal_open {
             self.run_build(BuildTarget::RunGui, None);
             cx.notify();
             return;
         }
-        if key == "f6" || key == "F6" {
+        if (key == "f6" || key == "F6") && !modal_open {
             self.workspace.refresh();
             self.transitions.show_toast("Çalışma alanı yenilendi.", false);
             cx.notify();
             return;
         }
         if key == "escape" || key == "Escape" {
-            self.context_menu = None;
-            self.update_modal.visible = false;
-            self.publisher_modal.visible = false;
-            self.libraries_modal.visible = false;
-            self.show_new_file_bar = false;
-            self.transitions.modal_alpha.set_target(0.0);
-            self.transitions.context_menu_alpha.set_target(0.0);
-            self.active_field = ActiveField::Editor;
+            // En üst katmandan başlayarak kapat: bağlam menüsü -> modal -> yeni dosya çubuğu.
+            if self.context_menu.is_some() {
+                self.context_menu = None;
+                self.transitions.context_menu_alpha.set_target(0.0);
+            } else if modal_open {
+                self.close_other_modals();
+                self.transitions.modal_alpha.set_target(0.0);
+                self.active_field = ActiveField::Editor;
+            } else if self.show_new_file_bar {
+                self.show_new_file_bar = false;
+                self.active_field = ActiveField::Editor;
+            }
             cx.notify();
             return;
         }
 
         // Form / metin girdi alanları.
         let current_field = self.active_field;
+        let field_selected_all = self.form_select_all_field == Some(current_field);
         if let Some(buf) = self.active_field_mut() {
             if key == "backspace" || key == "Backspace" {
-                buf.pop();
+                if field_selected_all {
+                    buf.clear();
+                    self.form_select_all_field = None;
+                } else {
+                    buf.pop();
+                }
                 cx.notify();
                 return;
             }
+            if key == "delete" || key == "Delete" {
+                if field_selected_all {
+                    buf.clear();
+                    self.form_select_all_field = None;
+                    cx.notify();
+                }
+                return;
+            }
             if key == "enter" || key == "Enter" {
+                self.form_select_all_field = None;
                 match current_field {
                     ActiveField::QuickAppend => self.append_quick_line(),
                     ActiveField::NewFileName => self.create_file_from_bar(),
@@ -980,18 +1078,32 @@ impl BoostIdeApp {
                 cx.notify();
                 return;
             }
-            if !ks.modifiers.control && !ks.modifiers.alt {
-                if let Some(ch) = &ks.key_char {
-                    buf.push_str(ch);
-                    cx.notify();
+            if is_alt_gr || (!ks.modifiers.control && !ks.modifiers.alt) {
+                let inserted = if let Some(ch) = &ks.key_char {
+                    Some(ch.as_str())
                 } else if key == "space" {
-                    buf.push(' ');
-                    cx.notify();
-                } else if key.len() == 1 {
-                    buf.push_str(key);
+                    Some(" ")
+                } else if key.len() == 1 && !is_alt_gr {
+                    Some(key)
+                } else {
+                    None
+                };
+                if let Some(text) = inserted {
+                    if field_selected_all {
+                        buf.clear();
+                    }
+                    buf.push_str(text);
+                    if field_selected_all {
+                        self.form_select_all_field = None;
+                    }
                     cx.notify();
                 }
             }
+            return;
+        }
+
+        // Modal açıkken arka plandaki kod editörüne yazma.
+        if modal_open {
             return;
         }
 
@@ -1020,13 +1132,13 @@ impl BoostIdeApp {
                 "tab" | "Tab" => {
                     tab.buffer.insert_text("    ");
                 }
-                _ if !ks.modifiers.control && !ks.modifiers.alt => {
+                _ if is_alt_gr || (!ks.modifiers.control && !ks.modifiers.alt) => {
                     if let Some(ch) = &ks.key_char {
                         tab.buffer.insert_text(ch);
                         outline_dirty = true;
                     } else if key == "space" {
                         tab.buffer.insert_text(" ");
-                    } else if key.len() == 1 {
+                    } else if key.len() == 1 && !is_alt_gr {
                         tab.buffer.insert_text(key);
                         outline_dirty = true;
                     } else {
@@ -1172,6 +1284,7 @@ impl BoostIdeApp {
                     .child(
                         Self::action_button("btn-update", "Güncelleme", DARK.bg_elevated, DARK.text_primary)
                             .on_click(cx.listener(|this, _, _, cx| {
+                                this.close_other_modals();
                                 this.trigger_update_check();
                                 this.update_modal.visible = true;
                                 this.transitions.modal_alpha.set_target(1.0);
@@ -1181,9 +1294,10 @@ impl BoostIdeApp {
                     .child(
                         Self::action_button("btn-publish", account_label, account_color, account_text)
                             .on_click(cx.listener(|this, _, _, cx| {
+                                this.close_other_modals();
                                 this.publisher_modal.visible = true;
                                 this.transitions.modal_alpha.set_target(1.0);
-                                this.active_field = ActiveField::LoginEmail;
+                                this.focus_active_account_field();
                                 cx.notify();
                             })),
                     ),
@@ -1436,45 +1550,108 @@ impl BoostIdeApp {
                 )
                 .children(lines.into_iter().enumerate().map(|(line_idx, line_text)| {
                     let is_active = line_idx == active_line;
-                    let has_sel = tab.buffer.line_selection_cols(line_idx).is_some();
+                    let sel_cols = tab.buffer.line_selection_cols(line_idx);
+                    let empty_line_selected = matches!(sel_cols, Some((0, 0)));
+                    let show_cursor = is_active && self.active_field == ActiveField::Editor;
                     let cursor_glyph = match self.cursor_preset {
                         CursorPreset::Bar => "▏",
                         CursorPreset::Block => "█",
                         CursorPreset::Underline => "▁",
                     };
 
-                    // Satırı sözdizimi token'larıyla çiz; aktif satırdaki imleç konumunu göster.
-                    let content_el = if is_active && self.active_field == ActiveField::Editor {
-                        let split_byte = line_text
-                            .char_indices()
-                            .nth(cur_col)
-                            .map(|(i, _)| i)
-                            .unwrap_or(line_text.len());
-                        let before = &line_text[..split_byte];
-                        let after = &line_text[split_byte..];
-                        let before_spans = tokenize_line(before, lang);
-                        let after_spans = tokenize_line(after, lang);
-                        div()
-                            .flex()
-                            .items_center()
-                            .text_xs()
-                            .children(before_spans.into_iter().map(|span| {
-                                div().text_color(hex(span.kind.color(&syntax_colors))).child(span.text)
-                            }))
-                            .child(div().text_color(hex(DARK.accent)).child(cursor_glyph))
-                            .children(after_spans.into_iter().map(|span| {
-                                div().text_color(hex(span.kind.color(&syntax_colors))).child(span.text)
-                            }))
-                    } else {
-                        let spans = tokenize_line(&line_text, lang);
-                        div()
-                            .flex()
-                            .items_center()
-                            .text_xs()
-                            .children(spans.into_iter().map(|span| {
-                                div().text_color(hex(span.kind.color(&syntax_colors))).child(span.text)
-                            }))
+                    // Tam satırı TEK seferde çözümle; böylece imleç dizge/yorum ortasındayken
+                    // sözdizimi renklendirmesi asla bozulmaz ve seçim yalnızca ilgili karakterleri boyar.
+                    let full_spans = tokenize_line(&line_text, lang);
+                    let mut pieces: Vec<gpui::AnyElement> = Vec::new();
+                    let mut char_pos = 0usize;
+                    let mut cursor_drawn = false;
+
+                    let push_slice = |out: &mut Vec<gpui::AnyElement>,
+                                      text: String,
+                                      color: u32,
+                                      selected: bool| {
+                        if text.is_empty() {
+                            return;
+                        }
+                        let mut el = div().text_color(hex(color)).child(text);
+                        if selected {
+                            el = el.bg(hex(0x1E3A5F));
+                        }
+                        out.push(el.into_any_element());
                     };
+
+                    for span in full_spans {
+                        let span_len = span.text.chars().count();
+                        let span_start = char_pos;
+                        let span_end = char_pos + span_len;
+                        let color = span.kind.color(&syntax_colors);
+
+                        // Bu span içindeki bölme noktalarını (seçim başı/sonu ve imleç) topla.
+                        let mut cuts: Vec<usize> = vec![span_start, span_end];
+                        if let Some((s_col, e_col)) = sel_cols {
+                            if s_col > span_start && s_col < span_end {
+                                cuts.push(s_col);
+                            }
+                            if e_col > span_start && e_col < span_end {
+                                cuts.push(e_col);
+                            }
+                        }
+                        if show_cursor && !cursor_drawn && cur_col >= span_start && cur_col < span_end {
+                            if cur_col > span_start {
+                                cuts.push(cur_col);
+                            }
+                        }
+                        cuts.sort_unstable();
+                        cuts.dedup();
+
+                        let chars: Vec<char> = span.text.chars().collect();
+                        for pair in cuts.windows(2) {
+                            let a = pair[0];
+                            let b = pair[1];
+                            if show_cursor && !cursor_drawn && a == cur_col {
+                                pieces.push(
+                                    div()
+                                        .text_color(hex(DARK.accent))
+                                        .child(cursor_glyph)
+                                        .into_any_element(),
+                                );
+                                cursor_drawn = true;
+                            }
+                            let selected = matches!(
+                                sel_cols,
+                                Some((s_col, e_col)) if s_col < e_col && a >= s_col && b <= e_col
+                            );
+                            let sub: String = chars[(a - span_start)..(b - span_start)]
+                                .iter()
+                                .collect();
+                            push_slice(&mut pieces, sub, color, selected);
+                        }
+                        char_pos = span_end;
+                    }
+
+                    if show_cursor && !cursor_drawn {
+                        pieces.push(
+                            div()
+                                .text_color(hex(DARK.accent))
+                                .child(cursor_glyph)
+                                .into_any_element(),
+                        );
+                    }
+                    if empty_line_selected {
+                        pieces.push(
+                            div()
+                                .w(px(10.0))
+                                .h(px(16.0))
+                                .bg(hex(0x1E3A5F))
+                                .into_any_element(),
+                        );
+                    }
+
+                    let content_el = div()
+                        .flex()
+                        .items_center()
+                        .text_xs()
+                        .children(pieces);
 
                     div()
                         .id(("code-line", line_idx))
@@ -1484,9 +1661,7 @@ impl BoostIdeApp {
                         .flex()
                         .items_center()
                         .gap(px(spacing::MD))
-                        .bg(hex(if has_sel {
-                            0x1E3A5F
-                        } else if is_active {
+                        .bg(hex(if is_active {
                             0x22252A
                         } else {
                             DARK.bg_canvas
@@ -2031,7 +2206,11 @@ impl BoostIdeApp {
             .get(self.active_tab)
             .map(|t| {
                 let (l, c) = t.buffer.cursor();
-                format!("Sat {}, Süt {}", l + 1, c + 1)
+                if t.buffer.has_selection() {
+                    format!("Sat {}, Süt {} • Seçili", l + 1, c + 1)
+                } else {
+                    format!("Sat {}, Süt {}", l + 1, c + 1)
+                }
             })
             .unwrap_or_else(|| "Sat -, Süt -".to_string());
 
@@ -2092,32 +2271,44 @@ impl BoostIdeApp {
             )
     }
 
-    /// Tüm sağ tık bağlam menülerini çizer (Explorer, Editör, Sekme, Terminal).
-    fn render_context_menu(&self, menu: &ContextMenuState, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut x = f32::from(menu.position.x);
-        let mut y = f32::from(menu.position.y);
-        // Pencere dışına taşmayı engelle.
-        if x > 1130.0 {
-            x = 1130.0;
-        }
-        if y > 540.0 {
-            y = 540.0;
-        }
+    /// Tüm sağ tık bağlam menülerini pencere boyutuna göre sınırlandırarak çizer
+    /// (Explorer, Editör, Sekme, Terminal).
+    fn render_context_menu(
+        &self,
+        menu: &ContextMenuState,
+        viewport: gpui::Size<gpui::Pixels>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        const MENU_W: f32 = 232.0;
+        let est_rows: f32 = match &menu.kind {
+            ContextMenuKind::Explorer { .. } | ContextMenuKind::Editor => 9.0,
+            ContextMenuKind::Tab { .. } | ContextMenuKind::Terminal => 5.0,
+        };
+        let menu_h = 16.0 + est_rows * 28.0;
+        let max_x = (f32::from(viewport.width) - MENU_W - 8.0).max(4.0);
+        let max_y = (f32::from(viewport.height) - menu_h - 8.0).max(4.0);
+        let x = f32::from(menu.position.x).clamp(4.0, max_x);
+        let y = f32::from(menu.position.y).clamp(4.0, max_y);
+        let alpha = self.transitions.context_menu_alpha.value().clamp(0.15, 1.0);
 
         let card = div()
+            .id("ctx-menu-card")
             .absolute()
-            .left(px(x.max(4.0)))
-            .top(px(y.max(4.0)))
-            .w(px(232.0))
+            .left(px(x))
+            .top(px(y))
+            .w(px(MENU_W))
             .p(px(spacing::XS))
             .rounded(px(radius::MD))
-            .bg(hex(DARK.bg_surface))
+            .bg(hex_alpha(DARK.bg_surface, 0.98 * alpha))
             .border_1()
             .border_color(hex(DARK.border_strong))
             .shadow_lg()
             .flex()
             .flex_col()
-            .gap(px(2.0));
+            .gap(px(2.0))
+            // Menü içi tıklamaların arka plan kapatma katmanına kabarmasını (bubble) engelle.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation());
 
         let body = match &menu.kind {
             ContextMenuKind::Explorer { path, name, is_text } => {
@@ -2292,17 +2483,33 @@ impl BoostIdeApp {
                 }))),
         };
 
+        // Backdrop ve menü kartını kardeş (sibling) olarak çiz; böylece menü öğesine
+        // tıklama `mouse_down` anında menüyü yok etmeden `on_click`'i güvenle tetikler.
         div()
             .id("ctx-menu-overlay")
             .absolute()
             .inset_0()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    this.context_menu = None;
-                    this.transitions.context_menu_alpha.set_target(0.0);
-                    cx.notify();
-                }),
+            .child(
+                div()
+                    .id("ctx-menu-backdrop")
+                    .absolute()
+                    .inset_0()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, _, cx| {
+                            this.context_menu = None;
+                            this.transitions.context_menu_alpha.set_target(0.0);
+                            cx.notify();
+                        }),
+                    )
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(|this, _, _, cx| {
+                            this.context_menu = None;
+                            this.transitions.context_menu_alpha.set_target(0.0);
+                            cx.notify();
+                        }),
+                    ),
             )
             .child(body)
     }
@@ -2778,8 +2985,9 @@ impl BoostIdeApp {
 }
 
 impl Render for BoostIdeApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let root_title: SharedString = "Boost IDE 3.0".into();
+        let viewport = window.viewport_size();
         let sidebar_w = spacing::SIDEBAR_WIDTH * self.transitions.sidebar.value();
         let inspector_w = spacing::INSPECTOR_WIDTH * self.transitions.inspector.value();
         let terminal_h = spacing::TERMINAL_HEIGHT * self.transitions.terminal.value();
@@ -2817,7 +3025,7 @@ impl Render for BoostIdeApp {
             )
             .child(self.render_status_bar(cx))
             .when_some(self.context_menu.as_ref(), |el, menu| {
-                el.child(self.render_context_menu(menu, cx))
+                el.child(self.render_context_menu(menu, viewport, cx))
             })
             .when(self.update_modal.visible, |el| {
                 el.child(self.render_update_modal(cx))

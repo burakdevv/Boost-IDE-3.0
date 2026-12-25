@@ -121,7 +121,7 @@ Boost-IDE-3.0/
 | **`Ctrl + Y` / `Ctrl + Shift + Z`** | Yinele | Geri alınan düzenlemeyi yeniden uygular. |
 | **`Ctrl + B`** | Gezgini Aç/Kapat | Sol Explorer panelini yumuşak geçişle açar veya kapatır. |
 | **`Ctrl + Shift + B`** | EXE Derle | Aktif projeyi `cmp.exe` ile Windows PE64 `.exe` olarak derler. |
-| **`Ctrl + 5`** | Derle ve Çalıştır | Değişiklik varsa kaydeder, EXE derler ve uygulamayı çalıştırır. |
+| **`Ctrl + 5`** | Derle ve Çalıştır | Değişiklik varsa kaydeder, EXE derler ve **yalnızca derleme başarılıysa** uygulamayı sıralı çalıştırır. |
 | **`Ctrl + S`** | Kaydet | Aktif sekmeyi diske kaydeder. |
 | **`Ctrl + N`** | Yeni Dosya | Explorer içinde yeni dosya oluşturma çubuğunu açar. |
 | **`Ctrl + L`** | Kütüphaneler | Topluluk Kütüphane Alanı modalını açar ve listeyi yeniler. |
@@ -227,7 +227,7 @@ Ayrıntılı şablonlar ve C-ABI örnekleri için [`LIBRARY_AUTHOR_GUIDE.md`](LI
 ### Rust Çalışma Alanını Test Etme ve Derleme
 
 ```powershell
-# Tüm 6 crate birim testleri (66 test)
+# Tüm 6 crate birim testleri (68 test)
 cargo test --manifest-path boost_ide_3\Cargo.toml --workspace
 
 # Release (optimize + LTO + strip) derleme

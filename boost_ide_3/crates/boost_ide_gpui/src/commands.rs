@@ -296,6 +296,8 @@ pub enum BuildTarget {
     Bib,
     InspectBcfmlzu,
     RunGui,
+    /// `Ctrl+5`: Önce EXE derler; yalnızca derleme başarılıysa üretilen EXE'yi çalıştırır.
+    BuildAndRun,
 }
 
 impl BuildTarget {
@@ -307,6 +309,7 @@ impl BuildTarget {
             Self::Bib => "BIB Paketleme",
             Self::InspectBcfmlzu => "BCFMLZU İnceleme",
             Self::RunGui => "GUI Çalıştırma",
+            Self::BuildAndRun => "Derle ve Çalıştır",
         }
     }
 }
@@ -342,7 +345,7 @@ pub fn spawn_build_job(
         cmd.current_dir(&working_dir);
 
         let desc = match target {
-            BuildTarget::Exe => {
+            BuildTarget::Exe | BuildTarget::BuildAndRun => {
                 cmd.arg(&effective_src);
                 format!("{} {}", cmp_exe.display(), effective_src.display())
             }
@@ -422,6 +425,48 @@ pub fn spawn_build_job(
                         code
                     ),
                 )));
+
+                // Ctrl+5 (`BuildAndRun`): derleme başarılıysa EXE'yi sıralı (yarışsız) başlat.
+                if ok && target == BuildTarget::BuildAndRun {
+                    if let Some(exe_path) = matching_exe(&effective_src, &working_dir) {
+                        match Command::new(&exe_path).current_dir(&working_dir).spawn() {
+                            Ok(child) => {
+                                let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                                    LogLevel::Success,
+                                    format!(
+                                        "[Ctrl+5] Başlatıldı: {} (PID: {})",
+                                        exe_path.display(),
+                                        child.id()
+                                    ),
+                                )));
+                            }
+                            Err(err) => {
+                                let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                                    LogLevel::Error,
+                                    format!(
+                                        "[Ctrl+5] EXE başlatılamadı ({}): {}",
+                                        exe_path.display(),
+                                        err
+                                    ),
+                                )));
+                                let _ = tx.send(WorkerEvent::BuildFinished {
+                                    ok: false,
+                                    label: target.label().to_string(),
+                                });
+                                return;
+                            }
+                        }
+                    } else {
+                        let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                            LogLevel::Warning,
+                            format!(
+                                "[Ctrl+5] Derleme tamamlandı ancak çalıştırılabilir .exe bulunamadı ({}).",
+                                working_dir.display()
+                            ),
+                        )));
+                    }
+                }
+
                 let _ = tx.send(WorkerEvent::BuildFinished {
                     ok,
                     label: target.label().to_string(),

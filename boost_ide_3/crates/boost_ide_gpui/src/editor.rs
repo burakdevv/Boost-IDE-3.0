@@ -132,21 +132,33 @@ impl EditorBuffer {
         }
     }
 
-    /// Belirli bir satırın seçili olup olmadığını (tam veya kısmi) döndürür.
+    /// Belirli bir satırın seçili karakter sütun aralığını (`[start_col, end_col)`) döndürür.
     pub fn line_selection_cols(&self, line_idx: usize) -> Option<(usize, usize)> {
         let (sel_start, sel_end) = self.selection_byte_range()?;
         let line_start = self.pos_to_byte(line_idx, 0);
         let line_len_chars = self.line_char_len(line_idx);
         let line_end = self.pos_to_byte(line_idx, line_len_chars);
 
-        if sel_end <= line_start || sel_start > line_end {
+        // Boş satır seçimin içindeyse satır başı vurgusunu göstermek için Some((0, 0)) döndür.
+        if line_len_chars == 0 {
+            if sel_start <= line_start && sel_end > line_start {
+                return Some((0, 0));
+            }
+            return None;
+        }
+        // Yarı-açık aralık [sel_start, sel_end): satır sonundan başlayan seçim önceki satırı boyamaz.
+        if sel_end <= line_start || sel_start >= line_end {
             return None;
         }
         let s_byte = sel_start.max(line_start);
         let e_byte = sel_end.min(line_end);
         let s_col = self.content[line_start..s_byte].chars().count();
         let e_col = self.content[line_start..e_byte].chars().count();
-        Some((s_col, e_col))
+        if s_col == e_col {
+            None
+        } else {
+            Some((s_col, e_col))
+        }
     }
 
     pub fn has_selection(&self) -> bool {
@@ -484,5 +496,24 @@ mod tests {
         assert!(!buf.has_selection());
         buf.insert_text("show \"ok\"");
         assert_eq!(buf.content(), "show \"ok\"");
+    }
+
+    #[test]
+    fn line_selection_cols_is_half_open_and_accurate() {
+        let mut buf = EditorBuffer::new("abc\n\nşeker".to_string());
+        // Satır 0 sonundan (col 3) satır 2 col 2'ye kadar seç.
+        buf.set_active_line(0);
+        buf.move_end(false);
+        buf.move_down(true);
+        buf.move_down(true);
+        buf.move_right(true);
+        buf.move_right(true);
+        // Satır 0 sonunda başlayan seçim satır 0'ı seçili göstermemeli.
+        assert_eq!(buf.line_selection_cols(0), None);
+        // Satır 1 (boş) seçimin içinde olduğu için vurgulanmalı.
+        assert_eq!(buf.line_selection_cols(1), Some((0, 0)));
+        // Satır 2 yalnızca ilk 2 karakter ("şe") seçili olmalı.
+        assert_eq!(buf.line_selection_cols(2), Some((0, 2)));
+        assert_eq!(buf.selected_or_current_line_text(), "\n\nşe");
     }
 }

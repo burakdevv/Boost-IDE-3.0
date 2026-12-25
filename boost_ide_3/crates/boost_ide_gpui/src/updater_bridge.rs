@@ -14,7 +14,7 @@ use std::thread;
 
 use boost_updater::{
     AuthSession, CommunityLibrary, LibrarySubmissionInput, SignUpOutcome, SupabaseConfig,
-    SupabaseUpdaterClient, apply_staged_updates, cleanup_old_backups, is_admin_email, is_newer,
+    SupabaseUpdaterClient, apply_staged_updates, cleanup_old_backups, is_newer,
 };
 
 use crate::commands::{LogEntry, LogLevel, WorkerEvent};
@@ -235,11 +235,22 @@ pub fn spawn_supabase_login(
 
         match client.sign_in_password(&email_trimmed, &password) {
             Ok(session) => {
-                let display = email_trimmed.split('@').next().unwrap_or("boost_dev");
-                let profile_res = client.register_or_update_profile(&session, display);
-                let server_is_admin = client
-                    .check_current_user_is_admin(&session)
-                    .unwrap_or_else(|_| is_admin_email(&email_trimmed));
+                // Girişte mevcut özel display_name değerini ezme.
+                let profile_res = client.sync_profile_on_login(&session);
+                // Güvenlik: RPC başarısız olursa istemci asla kendi kendine admin rozeti vermez.
+                let server_is_admin = match client.check_current_user_is_admin(&session) {
+                    Ok(flag) => flag,
+                    Err(rpc_err) => {
+                        let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                            LogLevel::Warning,
+                            format!(
+                                "[Supabase Auth] Sunucu admin yetki RPC doğrulaması başarısız (admin yetkisi kapalı): {}",
+                                rpc_err
+                            ),
+                        )));
+                        false
+                    }
+                };
                 let role_label = if server_is_admin {
                     "Admin".to_string()
                 } else {

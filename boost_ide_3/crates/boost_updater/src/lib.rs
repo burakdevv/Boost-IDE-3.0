@@ -26,7 +26,7 @@ pub use config::{
 };
 pub use installer::{apply_staged_updates, cleanup_old_backups};
 pub use libraries::{
-    slugify_library_name, validate_library_submission, CommunityLibrary, LibrarySubmissionInput,
-    ValidatedLibrarySubmission,
+    is_valid_http_url, slugify_library_name, validate_library_submission, CommunityLibrary,
+    LibrarySubmissionInput, ValidatedLibrarySubmission,
 };
 pub use semver::{compare_versions, is_newer, PreReleaseId, SemVer};

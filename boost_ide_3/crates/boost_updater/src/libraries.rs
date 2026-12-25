@@ -129,19 +129,38 @@ pub fn slugify_library_name(input: &str) -> String {
     out.trim_matches(|c| c == '-' || c == '_').to_string()
 }
 
+/// Verilen metnin geçerli bir `http://` veya `https://` URL'si (ana bilgisayar adı dahil) olup olmadığını denetler.
+pub fn is_valid_http_url(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    let rest = if let Some(r) = trimmed.strip_prefix("https://") {
+        r
+    } else if let Some(r) = trimmed.strip_prefix("http://") {
+        r
+    } else {
+        return false;
+    };
+    if rest.is_empty() || trimmed.chars().any(char::is_whitespace) {
+        return false;
+    }
+    let host_port = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = host_port.split(':').next().unwrap_or("");
+    if host.is_empty() || host.starts_with('.') || host.ends_with('.') {
+        return false;
+    }
+    host.eq_ignore_ascii_case("localhost")
+        || (host.contains('.') && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'))
+}
+
 fn validate_http_url(label: &str, raw: &str) -> Result<Option<String>, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Ok(None);
     }
-    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+    if !is_valid_http_url(trimmed) {
         return Err(format!(
-            "{} geçerli bir 'https://' veya 'http://' bağlantısı olmalıdır.",
+            "{} geçerli bir 'https://' veya 'http://' alan adı bağlantısı olmalıdır (örnek: https://github.com/kullanici/proje).",
             label
         ));
-    }
-    if trimmed.chars().any(char::is_whitespace) {
-        return Err(format!("{} boşluk karakteri içeremez.", label));
     }
     Ok(Some(trimmed.to_string()))
 }
@@ -473,6 +492,7 @@ impl SupabaseUpdaterClient {
         dest_root: &Path,
         session: Option<&AuthSession>,
     ) -> Result<PathBuf, String> {
+        validate_safe_file_name(&lib.slug)?;
         validate_safe_file_name(&lib.dll_file_name)?;
         validate_sha256_hex(&lib.dll_sha256)?;
 
@@ -517,14 +537,20 @@ impl SupabaseUpdaterClient {
             format!("İndirilen DLL yerine taşınamadı ('{}'): {}", dll_final.display(), err)
         })?;
 
-        // 2) README.md ve rules.txt dosyalarını indir (gerekirse DB içeriğini yedek olarak kullan).
+        // 2) README.md ve rules.txt dosyalarını indir (yalnızca dolu ise DB içeriğini yedek olarak kullan).
         let readme_path = lib_dir.join("README.md");
-        if let Err(_) = self.download_public_library_text(&lib.readme_storage_path, &readme_path) {
+        if let Err(storage_err) = self.download_public_library_text(&lib.readme_storage_path, &readme_path) {
+            if lib.readme_content.trim().is_empty() {
+                return Err(format!("README.md indirilemedi ve yedek içerik boş: {}", storage_err));
+            }
             fs::write(&readme_path, &lib.readme_content)
                 .map_err(|e| format!("README.md yazılamadı: {}", e))?;
         }
         let rules_path = lib_dir.join("rules.txt");
-        if let Err(_) = self.download_public_library_text(&lib.rules_storage_path, &rules_path) {
+        if let Err(storage_err) = self.download_public_library_text(&lib.rules_storage_path, &rules_path) {
+            if lib.rules_content.trim().is_empty() {
+                return Err(format!("rules.txt indirilemedi ve yedek içerik boş: {}", storage_err));
+            }
             fs::write(&rules_path, &lib.rules_content)
                 .map_err(|e| format!("rules.txt yazılamadı: {}", e))?;
         }
@@ -673,6 +699,23 @@ mod tests {
         let mut wrong_dll = valid.clone();
         wrong_dll.dll_path = bad_dll;
         assert!(validate_library_submission(&wrong_dll).is_err());
+
+        // Boş veya alan adı olmayan URL reddedilmeli.
+        let mut bare_url = valid.clone();
+        bare_url.boost_source_url = "https://".to_string();
+        bare_url.cpp_source_url.clear();
+        assert!(validate_library_submission(&bare_url).is_err());
+
+        let mut spaces_url = valid.clone();
+        spaces_url.boost_source_url = "https://github.com/my repo".to_string();
+        spaces_url.cpp_source_url.clear();
+        assert!(validate_library_submission(&spaces_url).is_err());
+
+        assert!(is_valid_http_url("https://github.com/burakdevv/Boost-IDE-3.0"));
+        assert!(is_valid_http_url("http://localhost:8080/repo"));
+        assert!(!is_valid_http_url("https://"));
+        assert!(!is_valid_http_url("https://nodot"));
+        assert!(!is_valid_http_url("ftp://github.com/a/b"));
 
         // Boş DLL reddedilmeli.
         let empty_dll = dir.join("empty.dll");
