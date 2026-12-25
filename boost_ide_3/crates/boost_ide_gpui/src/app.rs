@@ -30,8 +30,8 @@ use crate::syntax::{BoostLang, tokenize_line};
 use crate::theme::{CursorPreset, DARK, SyntaxPreset, file_badge, hex, hex_alpha, radius, spacing};
 use crate::transitions::UiTransitions;
 use crate::updater_bridge::{
-    spawn_apply_update, spawn_publish_release, spawn_supabase_login, spawn_supabase_signup,
-    spawn_update_check,
+    spawn_apply_update, spawn_publish_release, spawn_supabase_google_login, spawn_supabase_login,
+    spawn_supabase_signup, spawn_update_check,
 };
 use crate::workspace::{OutlineSymbol, Workspace, WorkspaceFile, extract_outline};
 
@@ -682,6 +682,17 @@ impl BoostIdeApp {
             self.workspace.supabase_config.clone(),
             self.publisher_modal.email.clone(),
             self.publisher_modal.password.clone(),
+            self.worker_tx.clone(),
+        );
+    }
+
+    fn trigger_google_login(&mut self) {
+        self.publisher_modal.busy = true;
+        self.publisher_modal.is_error = false;
+        self.publisher_modal.status_message =
+            "Tarayıcıda Google girişi bekleniyor...".to_string();
+        spawn_supabase_google_login(
+            self.workspace.supabase_config.clone(),
             self.worker_tx.clone(),
         );
     }
@@ -2712,7 +2723,16 @@ impl BoostIdeApp {
                 .child(
                     div()
                         .flex()
-                        .justify_end()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(spacing::SM))
+                        .child(
+                            Self::action_button("btn-pub-google", "Google ile Giriş Yap", DARK.bg_elevated, 0xFFFFFF)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.trigger_google_login();
+                                    cx.notify();
+                                })),
+                        )
                         .child(
                             Self::action_button("btn-pub-login", "Sunucuya Giriş Yap", DARK.accent, 0xFFFFFF)
                                 .on_click(cx.listener(|this, _, _, cx| {

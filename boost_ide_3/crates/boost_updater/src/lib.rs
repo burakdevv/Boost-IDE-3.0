@@ -13,6 +13,7 @@ pub mod client;
 pub mod config;
 pub mod installer;
 pub mod libraries;
+pub mod oauth;
 pub mod semver;
 
 pub use client::{

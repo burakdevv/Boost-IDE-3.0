@@ -301,6 +301,82 @@ pub fn spawn_supabase_login(
     });
 }
 
+/// Varsayılan tarayıcı üzerinden Google OAuth 2.0 PKCE (`S256`) girişini başlatır,
+/// profil kaydını senkronize eder ve `private.is_boost_admin` RPC sonucunu döndürür.
+pub fn spawn_supabase_google_login(cfg: SupabaseConfig, tx: Sender<WorkerEvent>) {
+    thread::spawn(move || {
+        let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+            LogLevel::Info,
+            "[Google Auth] Tarayıcıda Google girişi açılıyor (PKCE + 127.0.0.1 callback)...".to_string(),
+        )));
+
+        let client = match SupabaseUpdaterClient::new(cfg) {
+            Ok(c) => c,
+            Err(err) => {
+                let _ = tx.send(WorkerEvent::LoginFinished {
+                    ok: false,
+                    email: String::new(),
+                    session: None,
+                    is_admin: false,
+                    role_label: "Misafir".to_string(),
+                    message: format!("İstemci hatası: {}", err),
+                });
+                return;
+            }
+        };
+
+        match client.sign_in_google_oauth_pkce() {
+            Ok(session) => {
+                let email = session.email.clone().unwrap_or_default();
+                let profile_res = client.sync_profile_on_login(&session);
+                let server_is_admin = match client.check_current_user_is_admin(&session) {
+                    Ok(flag) => flag,
+                    Err(rpc_err) => {
+                        let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                            LogLevel::Warning,
+                            format!("[Google Auth] Admin RPC doğrulaması başarısız (admin kapalı): {}", rpc_err),
+                        )));
+                        false
+                    }
+                };
+                let role_label = if server_is_admin { "Admin" } else { "Geliştirici" }.to_string();
+                let msg = format!(
+                    "Google ile oturum açıldı: {} [{}]{}",
+                    email,
+                    role_label,
+                    if profile_res.is_ok() { " — profil senkronize edildi." } else { "." }
+                );
+                let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                    LogLevel::Success,
+                    format!("[Google Auth] {}", msg),
+                )));
+                let _ = tx.send(WorkerEvent::LoginFinished {
+                    ok: true,
+                    email,
+                    session: Some(session),
+                    is_admin: server_is_admin,
+                    role_label,
+                    message: msg,
+                });
+            }
+            Err(err) => {
+                let _ = tx.send(WorkerEvent::Log(LogEntry::new(
+                    LogLevel::Error,
+                    format!("[Google Auth] {}", err),
+                )));
+                let _ = tx.send(WorkerEvent::LoginFinished {
+                    ok: false,
+                    email: String::new(),
+                    session: None,
+                    is_admin: false,
+                    role_label: "Misafir".to_string(),
+                    message: err,
+                });
+            }
+        }
+    });
+}
+
 /// Supabase Auth üzerinden yeni hesap oluşturur ve `public.boost_profiles` kaydını tamamlar.
 pub fn spawn_supabase_signup(
     cfg: SupabaseConfig,

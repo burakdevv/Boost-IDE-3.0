@@ -914,7 +914,7 @@ pub(crate) fn stream_response_and_hash(mut reader: impl Read, temp_path: &Path) 
     Ok((hex::encode(hasher.finalize()), total_bytes))
 }
 
-fn parse_auth_response(response: ureq::Response, action_label: &str) -> Result<AuthSession, String> {
+pub(crate) fn parse_auth_response(response: ureq::Response, action_label: &str) -> Result<AuthSession, String> {
     let payload: AuthApiResponse = response
         .into_json()
         .map_err(|err| format!("{} yanıtı ayrıştırılamadı: {}", action_label, err))?;
