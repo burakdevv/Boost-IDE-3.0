@@ -1,0 +1,48 @@
+// ============================================================================
+// @file    sample.bsa
+// @module  Boost.Tests.LowLevelGraphics
+// @purpose Düşük seviye framebuffer tahsisi, HLSL 2B/SDF shader bağlama ve
+//          D3D11 GPU / AVX2 CPU yazılım geri dönüşlü çizim komutlarını
+//          (boost::bsa_ops) doğrulayan örnek .bsa dosyasıdır.
+// ============================================================================
+
+buffer AnaFramebuffer {
+    size: 1280x720
+    format: ARGB32
+    backend: d3d11_auto
+    simd: AVX2
+    vram_budget: 64MB
+}
+
+shader ArayuzVertex {
+    entry: "VSMain"
+    profile: "vs_5_0"
+    target: "d3d11"
+    fallback: "cpu_avx2"
+}
+
+shader YuvarlakKoseSDF {
+    entry: "PSMain"
+    profile: "ps_5_0"
+    target: "d3d11"
+    antialias: "true"
+}
+
+draw TuvalTemizle {
+    pos: (0, 0)
+    size: 1280x720
+    color: #0E1116
+}
+
+draw UstKomutCubugu {
+    pos: (0, 0)
+    size: 1280x56
+    fill: #151A22
+}
+
+draw BirincilEylemButonu {
+    pos: (48, 112)
+    size: 160x44
+    fill: #3B82F6
+    radius: 6
+}

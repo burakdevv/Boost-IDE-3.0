@@ -1,0 +1,16 @@
+[package]
+name = "boost_security64"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Boost IDE 3.0 için 64-bit güvenlik, dosya hash, PBKDF2, PE64 denetimi ve AEAD-benzeri paket mühürleme kütüphanesi (security64.dll)."
+
+[lib]
+name = "security64"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"

@@ -1,0 +1,34 @@
+# Rust / Cargo outputs
+boost_ide_3/target/
+**/target/
+
+# CMake / C++ build artifacts
+build/
+build-release/
+dist/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# Local secrets & environment files
+.env
+.env.*
+*.secret
+*service_role*
+
+# Large local recordings & generated IDE binaries in sample project
+*.mp4
+yeni_proje/*.dll
+yeni_proje/*.exe
+yeni_proje/*.bib
+yeni_proje/_bin_
+yeni_proje/_hash_
+yeni_proje/w11
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/

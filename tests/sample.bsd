@@ -1,0 +1,71 @@
+// ============================================================================
+// @file    sample.bsd
+// @module  Boost.Tests.Design
+// @purpose Boost v1.0 görsel tasarımcı (BoostDesigner.dll) ve C++20 UI şeması
+//          (Compiler.dll) ile çift yönlü senkronize örnek arayüz tasarımıdır.
+//          Katı 4px/8px ızgara ve katmanlı nötr geliştirici-aracı paleti kullanır.
+// ============================================================================
+
+screen AnaPencere {
+    size: 1280x720
+    theme: #16181D
+    header: "Boost Uygulaması"
+
+    panel UstBar {
+        dock: top
+        at: (0, 0)
+        size: 1280x56
+        fill: #151A22
+        radius: 0
+
+        label lbl_baslik {
+            text: "Boost v1.0 Stüdyo"
+            at: (24, 16)
+            size: 240x24
+            color: #F1F5F9
+            font_size: 16
+        }
+    }
+
+    panel AnaKart {
+        at: (24, 80)
+        size: 560x280
+        fill: #1C222D
+        radius: 8
+
+        button btn_baslat {
+            text: "Başlat"
+            at: (48, 112)
+            size: 160x44
+            fill: #3B82F6
+            color: #FFFFFF
+            radius: 6
+            font_size: 14
+        }
+
+        label lbl_durum {
+            text: "Durum: Hazır"
+            at: (48, 176)
+            size: 360x28
+            color: #94A3B8
+            font_size: 14
+        }
+
+        input inp_proje {
+            text: "Proje adını girin..."
+            at: (48, 224)
+            size: 464x36
+            fill: #151A22
+            color: #F1F5F9
+            radius: 6
+            font_size: 14
+        }
+    }
+
+    box kutu_onizleme {
+        at: (608, 80)
+        size: 648x280
+        fill: #0E1116
+        radius: 8
+    }
+}

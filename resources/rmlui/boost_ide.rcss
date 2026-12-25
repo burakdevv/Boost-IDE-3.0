@@ -1,0 +1,547 @@
+/* ============================================================================
+ * @file    boost_ide.rcss
+ * @module  Boost.IDE.RmlUi
+ * @purpose RmlUi 6.3 tabanlı Boost IDE Modern Dark tema, 4px/8px ızgara,
+ *          150-250ms ease-out animasyonlar, özel .cur imleçler, renkli
+ *          sözdizimi token sınıfları ve sağ tık menü stilleri.
+ * ============================================================================ */
+
+body {
+    font-family: "Segoe UI";
+    font-size: 13px;
+    color: #cccccc;
+    background-color: #181818;
+    width: 100%;
+    height: 100%;
+    margin: 0px;
+    padding: 0px;
+    cursor: boost_default;
+    overflow: hidden;
+}
+
+/* Ana Dikey İskelet */
+#app-root {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #181818;
+}
+
+/* Üst Komut Çubuğu (44px) */
+#topbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    min-height: 44px;
+    padding: 0px 12px;
+    background-color: #181818;
+    border-bottom: 1px #2b2b2b;
+    box-sizing: border-box;
+}
+
+#brand-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+#brand-badge {
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    background-color: #0078d4;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 14px;
+    border-radius: 5px;
+}
+
+#brand-title {
+    color: #f1f5f9;
+    font-size: 14px;
+    font-weight: bold;
+    margin-right: 4px;
+}
+
+#brand-sub {
+    color: #8b949e;
+    font-size: 11px;
+    padding: 2px 6px;
+    background-color: #252526;
+    border: 1px #3c3c3c;
+    border-radius: 4px;
+}
+
+#toolbar-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+}
+
+.tb-btn {
+    height: 28px;
+    line-height: 28px;
+    padding: 0px 11px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: #e5e7eb;
+    background-color: #252526;
+    border: 1px #3c3c3c;
+    cursor: boost_pointer;
+    transition: background-color border-color transform 160ms cubic-out;
+}
+
+.tb-btn:hover {
+    background-color: #323236;
+    border-color: #52525b;
+    transform: translateY(-1px);
+}
+
+.tb-btn:active {
+    background-color: #1f1f22;
+    transform: translateY(1px);
+}
+
+.tb-btn-primary {
+    background-color: #0078d4;
+    border-color: #026ec1;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+.tb-btn-primary:hover {
+    background-color: #1184dc;
+    border-color: #38bdf8;
+}
+
+.tb-btn-success {
+    background-color: #15803d;
+    border-color: #22c55e;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+.tb-btn-success:hover {
+    background-color: #16a34a;
+}
+
+.tb-btn-rec {
+    background-color: #252526;
+    border-color: #4b5563;
+    color: #e5e7eb;
+}
+
+.tb-btn-rec.recording {
+    background-color: #b91c1c;
+    border-color: #ef4444;
+    color: #ffffff;
+    font-weight: bold;
+    animation: 1s infinite alternate rec-pulse;
+}
+
+@keyframes rec-pulse {
+    from { opacity: 1.0; }
+    to   { opacity: 0.72; }
+}
+
+/* Orta Çalışma Alanı */
+#workspace {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* Sol Dosya Gezgini (240px) */
+#sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    min-width: 240px;
+    background-color: #181818;
+    border-right: 1px #2b2b2b;
+    box-sizing: border-box;
+}
+
+.panel-header {
+    height: 30px;
+    line-height: 30px;
+    padding: 0px 12px;
+    font-size: 11px;
+    font-weight: bold;
+    color: #94a3b8;
+    letter-spacing: 0.6px;
+    border-bottom: 1px #252526;
+    background-color: #181818;
+}
+
+#file-list {
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    gap: 2px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.file-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    padding: 0px 8px;
+    border-radius: 4px;
+    color: #cccccc;
+    font-size: 12px;
+    cursor: boost_pointer;
+    gap: 8px;
+    transition: background-color 140ms cubic-out;
+}
+
+.file-item:hover {
+    background-color: #2a2d2e;
+    color: #ffffff;
+}
+
+.file-item.active {
+    background-color: #04395e;
+    color: #ffffff;
+}
+
+.file-badge {
+    width: 30px;
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.badge-bst { background-color: #0078d4; }
+.badge-bsd { background-color: #16a34a; }
+.badge-bsa { background-color: #d97706; }
+.badge-bib { background-color: #7c3aed; }
+
+#sidebar-hint {
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #6e7681;
+    border-top: 1px #252526;
+}
+
+/* Orta Editör & Alt Çıktı */
+#center-col {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    background-color: #1f1f1f;
+    overflow: hidden;
+}
+
+#tabbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 34px;
+    min-height: 34px;
+    background-color: #181818;
+    border-bottom: 1px #2b2b2b;
+    padding-left: 4px;
+    gap: 2px;
+}
+
+.tab-btn {
+    height: 32px;
+    line-height: 32px;
+    padding: 0px 14px;
+    font-size: 12px;
+    color: #94a3b8;
+    background-color: #181818;
+    border-top: 2px transparent;
+    border-right: 1px #252526;
+    cursor: boost_pointer;
+    transition: background-color color 140ms cubic-out;
+}
+
+.tab-btn:hover {
+    background-color: #252526;
+    color: #e5e7eb;
+}
+
+.tab-btn.active {
+    background-color: #1f1f1f;
+    color: #ffffff;
+    border-top: 2px #0078d4;
+}
+
+#editor-wrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    background-color: #1f1f1f;
+    padding: 10px 14px;
+    overflow: auto;
+    cursor: boost_ibeam;
+}
+
+#code-view {
+    display: block;
+    width: 100%;
+    font-family: "Consolas";
+    font-size: 13px;
+    line-height: 21px;
+    color: #d4d4d4;
+    cursor: boost_ibeam;
+}
+
+.ln-num {
+    display: inline-block;
+    width: 30px;
+    color: #6e7681;
+    text-align: right;
+    margin-right: 12px;
+    font-family: "Consolas";
+    font-size: 12px;
+}
+
+/* CodeText Renkli Sözdizimi Token Sınıfları (VS Code Dark+) */
+.tok-plain   { display: inline; color: #d4d4d4; }
+.tok-kw      { display: inline; color: #569cd6; font-weight: bold; }
+.tok-fn      { display: inline; color: #dcdcaa; }
+.tok-str     { display: inline; color: #ce9178; }
+.tok-num     { display: inline; color: #b5cea8; }
+.tok-cmt     { display: inline; color: #6a9955; }
+.tok-node    { display: inline; color: #4ec9b0; }
+.tok-special { display: inline; color: #c586c0; }
+.tok-color   { display: inline; color: #38bdf8; }
+
+.caret-bar {
+    display: inline-block;
+    width: 2px;
+    height: 15px;
+    background-color: #38bdf8;
+    vertical-align: middle;
+    animation: 550ms infinite alternate caret-blink;
+}
+
+@keyframes caret-blink {
+    from { opacity: 1.0; }
+    to   { opacity: 0.1; }
+}
+
+/* Alt Çıktı / Terminal Paneli (176px) */
+#output-panel {
+    display: flex;
+    flex-direction: column;
+    height: 176px;
+    min-height: 176px;
+    background-color: #181818;
+    border-top: 1px #2b2b2b;
+}
+
+#output-log {
+    display: block;
+    width: 100%;
+    height: 144px;
+    padding: 8px 12px;
+    font-family: "Consolas";
+    font-size: 12px;
+    line-height: 19px;
+    color: #cbd5e1;
+    overflow-y: auto;
+    box-sizing: border-box;
+    cursor: boost_ibeam;
+}
+
+.log-ok   { display: block; width: 100%; white-space: nowrap; color: #22c55e; margin-bottom: 2px; }
+.log-info { display: block; width: 100%; white-space: nowrap; color: #38bdf8; margin-bottom: 2px; }
+.log-warn { display: block; width: 100%; white-space: nowrap; color: #f59e0b; margin-bottom: 2px; }
+.log-err  { display: block; width: 100%; white-space: nowrap; color: #ef4444; margin-bottom: 2px; }
+
+/* Sağ Panel: Özel İmleçler, Animasyonlar ve Derleme Durumu (268px) */
+#right-panel {
+    display: flex;
+    flex-direction: column;
+    width: 268px;
+    min-width: 268px;
+    background-color: #181818;
+    border-left: 1px #2b2b2b;
+}
+
+.card-section {
+    margin: 8px;
+    padding: 10px;
+    background-color: #252526;
+    border: 1px #333338;
+    border-radius: 6px;
+}
+
+.section-title {
+    font-size: 11px;
+    font-weight: bold;
+    color: #f1f5f9;
+    margin-bottom: 8px;
+}
+
+.cursor-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.cur-chip {
+    padding: 4px 8px;
+    font-size: 11px;
+    color: #e5e7eb;
+    background-color: #1f1f1f;
+    border: 1px #3c3c3c;
+    border-radius: 4px;
+    transition: border-color background-color 150ms cubic-out;
+}
+
+.cur-chip:hover {
+    background-color: #04395e;
+    border-color: #0078d4;
+}
+
+.cur-default   { cursor: boost_default; }
+.cur-pointer   { cursor: boost_pointer; }
+.cur-ibeam     { cursor: boost_ibeam; }
+.cur-ew        { cursor: boost_resize_ew; }
+.cur-ns        { cursor: boost_resize_ns; }
+.cur-crosshair { cursor: boost_crosshair; }
+
+.build-stat-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 4px;
+    color: #94a3b8;
+}
+
+.stat-val {
+    color: #f1f5f9;
+    font-weight: bold;
+}
+
+#anim-track {
+    display: block;
+    height: 8px;
+    width: 100%;
+    background-color: #181818;
+    border-radius: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+#anim-bar {
+    display: block;
+    position: relative;
+    height: 8px;
+    width: 42%;
+    background-color: #0078d4;
+    border-radius: 4px;
+    animation: 1800ms infinite alternate bar-slide;
+}
+
+@keyframes bar-slide {
+    from { left: 0%; background-color: #0078d4; }
+    to   { left: 58%; background-color: #22c55e; }
+}
+
+/* Durum Çubuğu (24px) */
+#statusbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 24px;
+    min-height: 24px;
+    background-color: #181818;
+    border-top: 1px #2b2b2b;
+    padding-right: 10px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+#status-left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+#status-badge {
+    height: 24px;
+    line-height: 24px;
+    padding: 0px 10px;
+    background-color: #007acc;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+#status-right {
+    display: flex;
+    flex-direction: row;
+    gap: 14px;
+}
+
+/* Özel Sağ Tık Bağlam Menüleri */
+.ctx-menu {
+    position: absolute;
+    display: none;
+    flex-direction: column;
+    min-width: 210px;
+    background-color: #252526;
+    border: 1px #454545;
+    border-radius: 6px;
+    padding: 4px;
+    z-index: 900;
+    box-shadow: 0px 8px 20px rgba(0, 0, 0, 140);
+    transition: opacity transform 120ms cubic-out;
+}
+
+.ctx-menu.open {
+    display: flex;
+}
+
+.ctx-item {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 26px;
+    line-height: 26px;
+    padding: 0px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #e5e7eb;
+    cursor: boost_pointer;
+    transition: background-color 110ms cubic-out;
+}
+
+.ctx-item:hover {
+    background-color: #094771;
+    color: #ffffff;
+}
+
+.ctx-key {
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+.ctx-sep {
+    height: 1px;
+    background-color: #3c3c3c;
+    margin: 4px 6px;
+}

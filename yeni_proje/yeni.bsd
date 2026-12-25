@@ -1,0 +1,157 @@
+// ============================================================================
+// @file    yeni.bsd
+// @module  Boost.YeniProje.Design
+// @purpose Boost Pulse Studio v5.5 arayüz tasarımı. 4px/8px ızgara, katmanlı
+//          koyu geliştirici aracı paleti (#181818 / #1F1F1F / #252526) ve
+//          #0078D4 / #22C55E / #F59E0B vurgu renkleri ile BoostDesigner.dll
+//          ve boostwindowshybrid.dll tam uyumludur.
+// ============================================================================
+
+screen BoostPulseStudio {
+    size: 960x600
+    theme: #181818
+    header: "Boost Pulse Studio v5.5 — Canlı Kontrol Paneli"
+
+    panel UstBar {
+        dock: top
+        at: (0, 0)
+        size: 960x56
+        fill: #1F1F1F
+        radius: 0
+
+        label lbl_baslik {
+            text: "Boost Pulse Studio v5.5"
+            at: (24, 16)
+            size: 320x24
+            color: #F1F5F9
+            font_size: 16
+        }
+
+        label lbl_surum {
+            text: "Native PE64 • D3D11/AVX2 • 1005 Fn"
+            at: (620, 18)
+            size: 316x20
+            color: #94A3B8
+            font_size: 13
+        }
+    }
+
+    panel KontrolKarti {
+        at: (24, 80)
+        size: 440x496
+        fill: #252526
+        radius: 8
+
+        label lbl_kontrol_baslik {
+            text: "Etkileşim ve Animasyon Kontrolleri"
+            at: (48, 104)
+            size: 360x24
+            color: #F1F5F9
+            font_size: 15
+        }
+
+        input inp_gorev {
+            text: "Görev adı: Sistem Taraması"
+            at: (48, 144)
+            size: 392x40
+            fill: #181818
+            color: #E5E7EB
+            radius: 6
+            font_size: 14
+        }
+
+        button btn_baslat {
+            text: "Motoru Başlat"
+            at: (48, 208)
+            size: 184x44
+            fill: #0078D4
+            color: #FFFFFF
+            radius: 6
+            font_size: 14
+        }
+
+        button btn_hizlandir {
+            text: "Turbo Mod"
+            at: (256, 208)
+            size: 184x44
+            fill: #22C55E
+            color: #FFFFFF
+            radius: 6
+            font_size: 14
+        }
+
+        button btn_sifirla {
+            text: "Sıfırla"
+            at: (48, 272)
+            size: 392x40
+            fill: #374151
+            color: #F1F5F9
+            radius: 6
+            font_size: 14
+        }
+
+        label lbl_durum {
+            text: "Durum: Hazır — Başlat butonuna tıkla"
+            at: (48, 344)
+            size: 392x28
+            color: #94A3B8
+            font_size: 14
+        }
+
+        label lbl_metrik {
+            text: "İşlem: 0 | Skor: 0 | Stdlib: 1005"
+            at: (48, 384)
+            size: 392x28
+            color: #CBD5E1
+            font_size: 13
+        }
+
+        label lbl_hash {
+            text: "CRC32 Doğrulama: Bekleniyor"
+            at: (48, 424)
+            size: 392x24
+            color: #94A3B8
+            font_size: 12
+        }
+    }
+
+    panel SahneKarti {
+        at: (488, 80)
+        size: 448x496
+        fill: #1F1F1F
+        radius: 8
+
+        label lbl_sahne_baslik {
+            text: "Canlı GPU/CPU Animasyon Sahnesi"
+            at: (512, 104)
+            size: 360x24
+            color: #F1F5F9
+            font_size: 15
+        }
+
+        box kutu_sahne {
+            at: (512, 144)
+            size: 400x264
+            fill: #14161A
+            radius: 8
+        }
+
+        button kutu_hedef {
+            text: "PULSE"
+            at: (536, 176)
+            size: 120x48
+            fill: #0078D4
+            color: #FFFFFF
+            radius: 8
+            font_size: 14
+        }
+
+        label lbl_sahne_bilgi {
+            text: "Koordinat: (536, 176) • 60 FPS Ease-Out"
+            at: (512, 432)
+            size: 400x28
+            color: #94A3B8
+            font_size: 13
+        }
+    }
+}

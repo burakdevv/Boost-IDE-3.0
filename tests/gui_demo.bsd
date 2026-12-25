@@ -1,0 +1,54 @@
+// ============================================================================
+// @file    gui_demo.bsd
+// @module  Boost.Tests.WGuiDesign
+// @purpose compiler-wgui.dll ile bağımsız Windows GUI uygulaması ve 60 FPS
+//          konum animasyonu doğrulaması için 4px/8px ızgaralı örnek arayüzdür.
+//          Modern developer-tool katmanlı koyu yüzey paleti kullanır.
+// ============================================================================
+
+screen AnimasyonPenceresi {
+    size: 720x420
+    theme: #0E1116
+    header: "Boost WGUI Animasyon Demosu"
+
+    panel UstBaslik {
+        dock: top
+        at: (0, 0)
+        size: 720x56
+        fill: #151A22
+        radius: 0
+
+        label lbl_baslik {
+            text: "Boost WGUI — Bağımsız Arayüz ve Animasyon Testi"
+            at: (24, 16)
+            size: 480x24
+            color: #F1F5F9
+            font_size: 16
+        }
+    }
+
+    panel CalismaAlani {
+        at: (24, 80)
+        size: 672x316
+        fill: #1C222D
+        radius: 8
+
+        button btn_anim {
+            text: "Animasyonu Başlat"
+            at: (48, 120)
+            size: 176x44
+            fill: #3B82F6
+            color: #FFFFFF
+            radius: 6
+            font_size: 14
+        }
+
+        label lbl_bilgi {
+            text: "Durum: Hazır — Butona basarak animasyonu tetikle"
+            at: (48, 224)
+            size: 560x28
+            color: #94A3B8
+            font_size: 14
+        }
+    }
+}

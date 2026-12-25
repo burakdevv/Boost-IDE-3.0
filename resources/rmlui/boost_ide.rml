@@ -1,0 +1,155 @@
+<rml>
+<head>
+    <title>Boost IDE v6.0 — RmlUi 6.3</title>
+    <link type="text/rcss" href="boost_ide.rcss"/>
+</head>
+<body>
+    <div id="app-root">
+        <!-- Üst Komut Çubuğu -->
+        <div id="topbar">
+            <div id="brand-group">
+                <div id="brand-badge">B</div>
+                <span id="brand-title">Boost Studio v6.0</span>
+                <span id="brand-sub">RmlUi 6.3 • D3D11</span>
+            </div>
+            <div id="toolbar-actions">
+                <div id="btn-start" class="tb-btn tb-btn-primary">Start</div>
+                <div id="btn-build-exe" class="tb-btn">EXE Derle</div>
+                <div id="btn-build-dll" class="tb-btn">DLL Derle</div>
+                <div id="btn-build-bib" class="tb-btn">BIB Derle</div>
+                <div id="btn-run-gui" class="tb-btn tb-btn-success">GUI Çalıştır</div>
+                <div id="btn-record" class="tb-btn tb-btn-rec">Video Kaydet</div>
+            </div>
+        </div>
+
+        <!-- Orta Çalışma Alanı -->
+        <div id="workspace">
+            <!-- Sol Dosya Gezgini -->
+            <div id="sidebar">
+                <div class="panel-header">GEZGİN — YENİ_PROJE</div>
+                <div id="file-list">
+                    <div id="file-yeni-bst" class="file-item active">
+                        <span class="file-badge badge-bst">BST</span>
+                        <span>yeni.bst</span>
+                    </div>
+                    <div id="file-yeni-bsd" class="file-item">
+                        <span class="file-badge badge-bsd">BSD</span>
+                        <span>yeni.bsd</span>
+                    </div>
+                    <div id="file-yeni-bsa" class="file-item">
+                        <span class="file-badge badge-bsa">BSA</span>
+                        <span>yeni.bsa</span>
+                    </div>
+                    <div id="file-hello-bst" class="file-item">
+                        <span class="file-badge badge-bst">BST</span>
+                        <span>hello.bst</span>
+                    </div>
+                    <div id="file-gui-bst" class="file-item">
+                        <span class="file-badge badge-bst">BST</span>
+                        <span>native_rgb.bst</span>
+                    </div>
+                </div>
+                <div id="sidebar-hint">Sağ tık: Bağlam menüsü aç</div>
+            </div>
+
+            <!-- Orta Kod Editörü ve Çıktı Paneli -->
+            <div id="center-col">
+                <div id="tabbar">
+                    <div id="tab-yeni-bst" class="tab-btn active">yeni.bst</div>
+                    <div id="tab-yeni-bsd" class="tab-btn">yeni.bsd</div>
+                    <div id="tab-yeni-bsa" class="tab-btn">yeni.bsa</div>
+                </div>
+                <div id="editor-wrap">
+                    <div id="code-view"></div>
+                </div>
+                <div id="output-panel">
+                    <div class="panel-header">ÇIKTI / DERLEME &amp; KAYIT GÜNLÜĞÜ</div>
+                    <div id="output-log"></div>
+                </div>
+            </div>
+
+            <!-- Sağ Panel: Özel .cur İmleçler, Animasyon ve Durum -->
+            <div id="right-panel">
+                <div class="panel-header">MİMARİ &amp; ÖZEL ARAÇLAR</div>
+
+                <div class="card-section">
+                    <div class="section-title">Özel Mouse İmleçleri (.cur)</div>
+                    <div class="cursor-grid">
+                        <div class="cur-chip cur-default">Default</div>
+                        <div class="cur-chip cur-pointer">Pointer</div>
+                        <div class="cur-chip cur-ibeam">I-Beam</div>
+                        <div class="cur-chip cur-ew">Resize EW</div>
+                        <div class="cur-chip cur-ns">Resize NS</div>
+                        <div class="cur-chip cur-crosshair">Crosshair</div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <div class="section-title">Derleme Hedefleri</div>
+                    <div class="build-stat-row">
+                        <span>EXE (PE64 Native)</span>
+                        <span id="stat-exe" class="stat-val">Hazır</span>
+                    </div>
+                    <div class="build-stat-row">
+                        <span>DLL (x64 Shared)</span>
+                        <span id="stat-dll" class="stat-val">Hazır</span>
+                    </div>
+                    <div class="build-stat-row">
+                        <span>BIB (BOOSTBIB2)</span>
+                        <span id="stat-bib" class="stat-val">Hazır</span>
+                    </div>
+                    <div class="build-stat-row">
+                        <span>GUI Çalıştır</span>
+                        <span id="stat-gui" class="stat-val">Hazır</span>
+                    </div>
+                    <div id="anim-track">
+                        <div id="anim-bar"></div>
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <div class="section-title">Video Kayıt Durumu</div>
+                    <div class="build-stat-row">
+                        <span>Kayıt Motoru</span>
+                        <span class="stat-val">H.264 MP4</span>
+                    </div>
+                    <div class="build-stat-row">
+                        <span>Durum</span>
+                        <span id="stat-rec" class="stat-val">Bekliyor</span>
+                    </div>
+                    <div class="build-stat-row">
+                        <span>Aktif İmleç</span>
+                        <span id="stat-cur" class="stat-val">boost_default.cur</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alt Durum Çubuğu -->
+        <div id="statusbar">
+            <div id="status-left">
+                <span id="status-badge">RmlUi 6.3</span>
+                <span id="status-msg">Hazır — Boost v6.0 RmlUi + Direct3D 11 aktif</span>
+            </div>
+            <div id="status-right">
+                <span id="status-file">yeni.bst</span>
+                <span>UTF-8</span>
+                <span>D3D11 / RX 580</span>
+            </div>
+        </div>
+
+        <!-- Özel Sağ Tık Bağlam Menüsü (Gezgin / Editör) -->
+        <div id="ctx-menu" class="ctx-menu">
+            <div id="ctx-exe" class="ctx-item"><span>EXE Derle (PE64 Native)</span><span class="ctx-key">F5</span></div>
+            <div id="ctx-dll" class="ctx-item"><span>DLL Derle (x64 Shared)</span><span class="ctx-key">F6</span></div>
+            <div id="ctx-bib" class="ctx-item"><span>BIB Derle (BOOSTBIB2)</span><span class="ctx-key">F7</span></div>
+            <div class="ctx-sep"></div>
+            <div id="ctx-gui" class="ctx-item"><span>GUI Uygulamasını Çalıştır</span><span class="ctx-key">F9</span></div>
+            <div id="ctx-type" class="ctx-item"><span>Örnek Boost Kodu Yaz</span><span class="ctx-key">Ctrl+I</span></div>
+            <div class="ctx-sep"></div>
+            <div id="ctx-rec" class="ctx-item"><span>Video Kaydını Başlat/Durdur</span><span class="ctx-key">F12</span></div>
+            <div id="ctx-save" class="ctx-item"><span>Dosyayı Kaydet</span><span class="ctx-key">Ctrl+S</span></div>
+        </div>
+    </div>
+</body>
+</rml>

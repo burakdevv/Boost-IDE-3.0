@@ -1,0 +1,54 @@
+// ============================================================================
+// @file    native_rgb.bsd
+// @module  Boost.Tests.NativeHybridGuiDesign
+// @purpose boostwindowshybrid.dll ve bwh.exe ile yerel PE64/BIB GUI çalışma
+//          zamanını doğrulamak için 4px/8px ızgaralı, modern developer-tool
+//          katmanlı koyu yüzey tasarım tanımıdır.
+// ============================================================================
+
+screen NativeRgbPenceresi {
+    size: 720x420
+    theme: #0E1116
+    header: "Boost Native Hibrit GUI — Renk ve Animasyon Testi"
+
+    panel UstBaslik {
+        dock: top
+        at: (0, 0)
+        size: 720x56
+        fill: #151A22
+        radius: 0
+
+        label lbl_baslik {
+            text: "Boost Native Hibrit GUI — RGB Durum ve Animasyon Doğrulaması"
+            at: (24, 16)
+            size: 560x24
+            color: #F1F5F9
+            font_size: 16
+        }
+    }
+
+    panel CalismaAlani {
+        at: (24, 80)
+        size: 672x316
+        fill: #1C222D
+        radius: 8
+
+        button btn_kirmizi {
+            text: "Kırmızı Vurguya Geç"
+            at: (32, 96)
+            size: 192x44
+            fill: #DC2626
+            color: #FFFFFF
+            radius: 6
+            font_size: 14
+        }
+
+        label lbl_renk {
+            text: "Aktif Renk: #1C222D (Varsayılan Yüzey)"
+            at: (32, 200)
+            size: 584x28
+            color: #94A3B8
+            font_size: 14
+        }
+    }
+}

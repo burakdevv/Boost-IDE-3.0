@@ -1,0 +1,12 @@
+/**
+ * @file    boost_app.rc
+ * @module  Boost.Resources
+ * @purpose Windows yürütülebilir dosyaları (EXE/DLL) için resmi Boost uygulama
+ *          ikonunu (IDI_BOOST_LOGO = 101) Win32 kaynak tablosuna gömer.
+ */
+
+/* Uygulama ana simge kimliği: Win32 pencere sınıfı (WNDCLASSEXW) ve görev çubuğu
+   tarafından MAKEINTRESOURCEW(IDI_BOOST_LOGO) ile doğrudan yüklenir. */
+#define IDI_BOOST_LOGO 101
+
+IDI_BOOST_LOGO ICON "boost_logo.ico"

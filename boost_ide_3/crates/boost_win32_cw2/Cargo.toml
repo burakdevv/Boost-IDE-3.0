@@ -1,0 +1,11 @@
+[package]
+name = "boost_win32_cw2"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Boost IDE 3.0 için harici bağımlılıksız Win32 / DWM / DPI ve atomik dosya değişimi C-ABI köprü kütüphanesi (windows32_cw2_boost.dll)."
+
+[lib]
+name = "windows32_cw2_boost"
+crate-type = ["cdylib", "rlib"]
