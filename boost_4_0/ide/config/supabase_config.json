@@ -1,9 +1,0 @@
-{
-  "supabase_url": "https://pgfojjiqwneyyxkhchvm.supabase.co",
-  "publishable_key": "sb_publishable_OHa3cDyOHza4mFKc6Z0-6Q_HLvCe5fx",
-  "bucket": "boost-updates",
-  "libraries_bucket": "boost-libraries",
-  "channel": "stable",
-  "current_version": "4.0.0",
-  "project_ref": "pgfojjiqwneyyxkhchvm"
-}
