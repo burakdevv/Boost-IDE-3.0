@@ -1,0 +1,40 @@
+// ============================================================================
+// Dosya:   demo_http_lua.bsm
+// Modül:   Boost.Examples.HttpLua
+// Amaç:    Lua mantığı, paket kullanımı ve yerleşik WinHTTP HTTPS isteğini
+//          bir arada gösteren örnek `.bsm` dosyası (boost.exe'ye sürüklenebilir).
+// ============================================================================
+
+logic {
+    function topla_aralik(baslangic, bitis)
+        local toplam = 0
+        for i = baslangic, bitis do
+            toplam = toplam + i
+        end
+        return toplam
+    end
+
+    local sonuc = topla_aralik(1, 10)
+    assert(sonuc == 55, "1..10 toplami 55 olmali")
+
+    -- Yerlesik WinHTTP HTTPS istegi (sifir harici paket)
+    local body = http_get("https://example.com")
+    local code = http_status()
+    assert(code == 200, "HTTPS example.com 200 donmeli")
+    assert(contains(body, "Example Domain"), "Yanit govdesi dogrulanmali")
+
+    print("LUA_HTTP_OK toplam=" .. sonuc .. " http_status=" .. code .. " bytes=" .. len(body))
+}
+
+design {
+    screen DemoHttpWindow {
+        size: 960x540
+        panel TopBar {
+            size: 960x48
+        }
+        button FetchBtn {
+            text: "HTTP Istek At"
+            size: 160x36
+        }
+    }
+}

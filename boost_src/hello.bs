@@ -1,0 +1,4 @@
+-- hello.bs — Minimal Lua mantığında Boost betik örneği
+local ad = "Burak"
+local puan = 2 ** 6 + 36
+print("Merhaba " .. ad .. "! Boost 6.0 CMD hazir. Puan=" .. puan)

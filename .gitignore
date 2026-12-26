@@ -1,34 +1,19 @@
-# Rust / Cargo outputs
-boost_ide_3/target/
-**/target/
-
-# CMake / C++ build artifacts
-build/
+# Derleme ve ara dosyalar
+build-debug/
 build-release/
-dist/
-*.obj
+build/
+.vs/
 *.pdb
 *.ilk
+*.obj
 *.exp
-*.lib
+*.user
 
-# Local secrets & environment files
+# Eski boş/kilitli klasör artıkları
+boost_4_0/
+boost_5_0/
+
+# Yerel paket önbelleği ve geçici self-host çıktıları
+packages/
+tmp_test/
 .env
-.env.*
-*.secret
-*service_role*
-
-# Large local recordings & generated IDE binaries in sample project
-*.mp4
-yeni_proje/*.dll
-yeni_proje/*.exe
-yeni_proje/*.bib
-yeni_proje/_bin_
-yeni_proje/_hash_
-yeni_proje/w11
-
-# OS / IDE metadata
-.DS_Store
-Thumbs.db
-.vs/
-.vscode/
